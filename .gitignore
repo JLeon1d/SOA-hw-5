@@ -1,0 +1,8 @@
+.env
+**/.env
+*.env.local
+/bin/
+/out/
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,13 @@
+FROM golang:1.23-alpine AS build
+WORKDIR /src
+ENV GOPROXY=https://proxy.golang.org,direct GOSUMDB=off
+COPY go.mod go.sum ./
+RUN for i in 1 2 3 4 5; do go mod download && break || (echo "retry $i" && sleep 3); done
+COPY . .
+ENV CGO_ENABLED=0
+RUN go build -o /out/aggregator ./cmd/aggregator
+
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates wget
+COPY --from=build /out/aggregator /usr/local/bin/aggregator
+ENTRYPOINT ["/usr/local/bin/aggregator"]

@@ -1,0 +1,14 @@
+FROM golang:1.23-alpine3.21 AS build
+RUN apk add --no-cache build-base librdkafka-dev pkgconfig
+WORKDIR /src
+ENV GOPROXY=https://proxy.golang.org,direct GOSUMDB=off
+COPY go.mod go.sum ./
+RUN for i in 1 2 3 4 5; do go mod download && break || (echo "retry $i" && sleep 3); done
+COPY . .
+ENV CGO_ENABLED=1
+RUN go build -tags dynamic -o /out/producer ./cmd/producer
+
+FROM alpine:3.21
+RUN apk add --no-cache librdkafka ca-certificates wget
+COPY --from=build /out/producer /usr/local/bin/producer
+ENTRYPOINT ["/usr/local/bin/producer"]
